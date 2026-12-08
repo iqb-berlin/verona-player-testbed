@@ -18,7 +18,7 @@ def check(source, destination):
                   "fingerprinted_files": len(requested), "status": "incomplete"}
         try:
             result = subprocess.run(
-                ["scanoss-py", "scan", "--rest", "--skip-settings-file", "--threads", "1",
+                ["scanoss-py", "scan", "--skip-settings-file", "--threads", "1",
                  "--retry", "1", "--timeout", "45", "--wfp", str(wfp), "--output", str(raw)],
                 cwd=source, capture_output=True, text=True, timeout=300)
             status["exit_code"] = result.returncode
