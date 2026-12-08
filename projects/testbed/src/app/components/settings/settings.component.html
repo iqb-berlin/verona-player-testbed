@@ -71,6 +71,10 @@
   </mat-form-field>
 </div>
 
+@if (licenseDialog) {
+  <button matButton="text" type="button" (click)="licenseDialog.showModal()">Lizenzen</button>
+}
+
 <section class="button-wrapper">
   <button matButton="elevated" (click)="restartPlayer()">Player-Neustart</button>
   <button matButton="elevated" (click)="applyConfigChanges()">Sofort Anwenden</button>

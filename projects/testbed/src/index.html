@@ -12,6 +12,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
 </head>
 <body class="mat-typography">
+  <template id="offline-license-notices">
+    <dialog id="testbed-license-dialog" aria-labelledby="testbed-license-heading" lang="de">
+      <h2 id="testbed-license-heading">Lizenzen</h2>
+      <form method="dialog"><button type="submit">Schließen</button></form>
+      <h3>Projektlizenz</h3>
+      <pre>@@PROJECT_LICENSE@@</pre>
+      <h3>Lizenzhinweise der verwendeten Pakete</h3>
+      <pre>@@PACKAGE_LICENSES@@</pre>
+    </dialog>
+  </template>
   <app-root></app-root>
 </body>
 </html>

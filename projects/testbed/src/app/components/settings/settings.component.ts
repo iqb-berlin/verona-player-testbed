@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -38,6 +39,8 @@ import { WidgetService } from '../../services/widget.service';
 })
 
 export class SettingsComponent {
+  protected readonly licenseDialog = inject(DOCUMENT).querySelector<HTMLDialogElement>('#testbed-license-dialog');
+
   tcs = inject(TestControllerService);
   ws = inject(WidgetService);
   logService = inject(LogService);

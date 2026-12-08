@@ -15,6 +15,7 @@ possible improvements:
 */
 
 const fs = require('fs');
+const path = require('path');
 
 const existsSync = fs.existsSync;
 const readFileSync = fs.readFileSync;
@@ -172,6 +173,20 @@ htmlString = replaceCSSLinks(htmlString);
 htmlString = replaceScriptTags(htmlString);
 
 htmlString = replaceBaseHREF(htmlString);
+
+// Only the offline testbed supplies this template. Leave ordinary web builds untouched.
+const licenseTemplate = /<template id="offline-license-notices">([\s\S]*?)<\/template>/;
+htmlString = htmlString.replace(licenseTemplate, (_, dialog) => {
+  const sources = {
+    PROJECT_LICENSE: path.resolve(__dirname, '../../LICENSE'),
+    PACKAGE_LICENSES: path.resolve(folder, '../3rdpartylicenses.txt')
+  };
+  return dialog.replace(/@@(PROJECT_LICENSE|PACKAGE_LICENSES)@@/g, (marker, key) => {
+    const license = readFileSync(sources[key], 'utf8');
+    if (!license.trim()) throw new Error(`Empty license file: ${sources[key]}`);
+    return license.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  });
+});
 
 // write new index.html
 writeFileSync(`${folder}${targetFilename}`, htmlString, 'utf8');

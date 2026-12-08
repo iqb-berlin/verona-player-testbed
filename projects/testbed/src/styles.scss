@@ -81,6 +81,18 @@ a, p, span {
   text-underline: none;
 }
 
+#testbed-license-dialog {
+  box-sizing: border-box;
+  width: min(52rem, 90vw);
+  max-height: 80vh;
+  overflow: auto;
+
+  pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
 iframe.unitHost {
   width: 100%;
   background-color: white;
