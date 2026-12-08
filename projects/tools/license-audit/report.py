@@ -130,11 +130,20 @@ def main(directory, html_path):
                      "Abgleich abgeschlossen." if status["status"] == "complete" else
                      "**Abgleich unvollständig.** Für Dateien ohne gültige Antwort bleibt die Herkunft offen.",
                      "Einzelheiten stehen in `scanoss-status.json`."])
+        if "attempts" in status:
+            rows.append(f"{len(status['attempts'])} Anfragen für {status['attempted_files']} unterschiedliche "
+                        f"Dateien. Noch nicht angefragt: {len(status['not_attempted'])}.")
+        for index, attempt in enumerate(status.get("attempts", []), 1):
+            rows.append(f"- Paket {index}: {len(attempt['files'])} Datei(en), "
+                        f"{attempt['wfp_bytes']} WFP-Bytes, HTTP {attempt.get('http', '–')} "
+                        f"{attempt.get('error', '')}".rstrip())
     report = "\n".join(rows) + "\n"
     (directory / "BEFUNDE.md").write_text(report)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
         summary.write(report)
     with open(os.environ["GITHUB_OUTPUT"], "a") as outputs:
+        if external.exists():
+            outputs.write(f"scanoss_complete={str(status['status'] == 'complete').lower()}\n")
         outputs.write(f"download_ok={str(ok).lower()}\n")
 
 

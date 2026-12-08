@@ -61,7 +61,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/scanoss-env"
           "$RUNNER_TEMP/scanoss-env/bin/pip" install 'scanoss==1.54.2'
-          PATH="$RUNNER_TEMP/scanoss-env/bin:$PATH" python projects/tools/license-audit/scanoss_check.py \
+          PATH="$RUNNER_TEMP/scanoss-env/bin:$PATH" "$RUNNER_TEMP/scanoss-env/bin/python" projects/tools/license-audit/scanoss_check.py \
             "$RUNNER_TEMP/quelle" "$RUNNER_TEMP/befunde"
 
       - name: Befunde auswerten
@@ -81,4 +81,10 @@ jobs:
         if: "${{ steps.report.outputs.download_ok == 'false' }}"
         run: |
           echo "::error::Im neu gepackten Offline-HTML fehlen erwartete Lizenztexte. Einzelheiten im Befundpaket."
+          exit 1
+
+      - name: Vollständigkeit des angeforderten SCANOSS-Abgleichs prüfen
+        if: "${{ !cancelled() && steps.report.outputs.scanoss_complete == 'false' }}"
+        run: |
+          echo "::error::SCANOSS-Abgleich unvollständig. Einzelheiten im Befundpaket."
           exit 1
