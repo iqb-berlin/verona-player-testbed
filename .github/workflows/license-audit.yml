@@ -3,9 +3,6 @@ name: Lizenzprüfung
 on:
   pull_request:
   workflow_dispatch:
-  push:
-    # Let the contributor run this PR branch even while upstream approval is pending.
-    branches: [feature/license-audit-ci]
 
 permissions:
   contents: read
@@ -22,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
@@ -51,6 +49,21 @@ jobs:
           npm run build
           cp dist/verona-player-testbed/3rdpartylicenses.txt "$RUNNER_TEMP/befunde/"
 
+      - name: Einwilligung zum externen Abgleich am geprüften Commit lesen
+        id: consent
+        if: ${{ github.event.repository.private == false }}
+        run: |
+          consent=$(git show -s --format='%(trailers:key=Scanoss-Opt-In,valueonly)' HEAD)
+          if [[ "$consent" == "yes" ]]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Öffentliche Code-Fingerabdrücke mit SCANOSS abgleichen
+        if: steps.consent.outputs.enabled == 'true'
+        run: |
+          python -m venv "$RUNNER_TEMP/scanoss-env"
+          "$RUNNER_TEMP/scanoss-env/bin/pip" install 'scanoss==1.54.2'
+          PATH="$RUNNER_TEMP/scanoss-env/bin:$PATH" python projects/tools/license-audit/scanoss_check.py \
+            "$RUNNER_TEMP/quelle" "$RUNNER_TEMP/befunde"
+
       - name: Befunde auswerten
         id: report
         run: |
@@ -60,7 +73,7 @@ jobs:
         if: "${{ !cancelled() && steps.report.outcome == 'success' }}"
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
-          name: Lizenzbefunde-${{ github.sha }}-${{ github.run_attempt }}
+          name: Lizenzbefunde-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/befunde/
           if-no-files-found: error
 

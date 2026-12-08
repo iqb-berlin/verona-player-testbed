@@ -121,6 +121,15 @@ def main(directory, html_path):
     else:
         rows.append("Keine CC-BY-SA-Treffer in den Playern.")
     rows.extend(["", "Die Treffer geben Fundstellen für die manuelle Prüfung an."])
+    external = directory / "scanoss-status.json"
+    if external.exists():
+        status = json.loads(external.read_text())
+        rows.extend(["", "## Externer SCANOSS-Abgleich", "",
+                     f"Gültige Antworten für {status['valid_responses']} von {status['fingerprinted_files']} Dateien mit Fingerabdruck.",
+                     f"Dateien mit gemeldeter Übereinstimmung in diesen Antworten: {len(status['files_with_matches'])}.",
+                     "Abgleich abgeschlossen." if status["status"] == "complete" else
+                     "**Abgleich unvollständig.** Für Dateien ohne gültige Antwort bleibt die Herkunft offen.",
+                     "Einzelheiten stehen in `scanoss-status.json`."])
     report = "\n".join(rows) + "\n"
     (directory / "BEFUNDE.md").write_text(report)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
