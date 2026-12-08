@@ -1,0 +1,71 @@
+name: Lizenzprüfung
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    # Let the contributor run this PR branch even while upstream approval is pending.
+    branches: [feature/license-audit-ci]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: license-audit-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Quellcode und Offline-Download
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '22.14.0'
+          package-manager-cache: false
+
+      - name: Versionierten Quellstand sichern
+        run: |
+          mkdir -p "$RUNNER_TEMP/quelle" "$RUNNER_TEMP/befunde"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/quelle"
+
+      - name: Lizenz- und Urheberhinweise erfassen
+        run: |
+          python -m pip install 'scancode-toolkit==32.5.0' 'pluggy==1.6.0'
+          python projects/tools/license-audit/scan.py --info --license --copyright \
+            --strip-root --processes 2 --timeout 300 \
+            --json-pp "$RUNNER_TEMP/befunde/scancode.json" "$RUNNER_TEMP/quelle"
+
+      - name: Angular bauen und Offline-Datei packen
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          cp dist/verona-player-testbed/3rdpartylicenses.txt "$RUNNER_TEMP/befunde/"
+
+      - name: Befunde auswerten
+        id: report
+        run: |
+          python projects/tools/license-audit/report.py "$RUNNER_TEMP/befunde" docs/index.html
+
+      - name: Befunde zum geprüften Commit hochladen
+        if: "${{ !cancelled() && steps.report.outcome == 'success' }}"
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: Lizenzbefunde-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/befunde/
+          if-no-files-found: error
+
+      - name: Lizenzbeilage im Offline-Download verlangen
+        if: "${{ steps.report.outputs.download_ok == 'false' }}"
+        run: |
+          echo "::error::Im neu gepackten Offline-HTML fehlen erwartete Lizenztexte. Einzelheiten im Befundpaket."
+          exit 1
